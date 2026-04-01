@@ -5,16 +5,15 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\Commande;
-use App\Models\Tarif;
-use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class ClientController extends Controller
 {
-    // RG-02 : Création de la commande
+   
     public function creerCommande(Request $request)
     {
-        // 1. Validation (Très important pour la sécurité)
+        // 1. Validation
         $request->validate([
             'type_service_id' => 'required|exists:type_services,id',
             'adresse_depart' => 'required|string',
@@ -24,32 +23,69 @@ class ClientController extends Controller
             'lat_arrivee' => 'required|numeric',
             'lng_arrivee' => 'required|numeric',
             'prix_total' => 'required|integer',
+            'telephone_destinataire' => 'required|string',
         ]);
+
+        // On génère le code OTP avant de l'utiliser
+        $otp = rand(1000, 9999);
 
         // 2. Création de la commande en Base de données
         $commande = Commande::create([
             'client_id' => $request->user()->id,
             'livreur_id' => null,
             'type_service_id' => $request->type_service_id,
-            
             'adresse_depart' => $request->adresse_depart,
             'adresse_arrivee' => $request->adresse_arrivee,
             'lat_depart' => $request->lat_depart,
             'lng_depart' => $request->lng_depart,
             'lat_arrivee' => $request->lat_arrivee,
             'lng_arrivee' => $request->lng_arrivee,
-            'telephone_destinataire'=> $request->telephone_destinataire,
+            'telephone_destinataire' => $request->telephone_destinataire,
             'prix_total' => $request->prix_total,
-            'statut' => 'EN_ATTENTE', // Bien utiliser les majuscules comme dans la migration
-            'code_otp' => rand(1000, 9999),
+            'statut' => 'EN_ATTENTE',
+            'code_otp' => $otp,
         ]);
 
+        // 3. Préparation du numéro de téléphone (Format +221 pour le Sénégal)
+        $phone = $request->telephone_destinataire;
+        if (!str_starts_with($phone, '+')) {
+            // Enlève le 0 au début s'il existe et ajoute +221
+            $phone = '+221' . ltrim($phone, '0');
+        }
+
+        // 4. Envoi SMS via Twilio
+     /*   try {
+            $sid = env("TWILIO_SID");
+            $token = env("TWILIO_AUTH_TOKEN");
+            $twilioNumber = env("TWILIO_FROM");
+            
+            $client = new Client($sid, $token);
+            
+            $messageBody = "FAT FAT : Une livraison est en route pour vous. Code OTP : " . $otp;
+
+            $client->messages->create(
+                $phone, 
+                [
+                    'from' => $twilioNumber,
+                    'body' => $messageBody
+                ]
+            );
+            $smsStatus = "Envoyé";
+        } catch (\Exception $e) {
+            // On log l'erreur réelle pour que tu puisses la voir dans storage/logs/laravel.log
+            Log::error("Erreur Twilio FAT FAT : " . $e->getMessage());
+            $smsStatus = "Échec de l'envoi SMS (Trial Mode : vérifiez que le numéro est validé sur Twilio)";
+        }*/
+
+        // 5. Réponse JSON
         return response()->json([
             'success' => true,
             'message' => 'Commande créée avec succès',
+           // 'sms_status' => $smsStatus,
             'commande' => $commande
         ], 201);
     }
+
 
     // Mes commandes
     public function mesCommandes(Request $request)
@@ -99,6 +135,8 @@ class ClientController extends Controller
 
         return response()->json(['message' => 'Commande annulée avec succès']);
     }
+
+
  public function liste_commande(Request $request, $id) {
     try {
         $clientId = (int) $id;
@@ -109,7 +147,7 @@ class ClientController extends Controller
                             ->get();
 
         return response()->json([
-            'status' => 200,
+            'status' => $clientId,
             'body' => [
                 'body' => $missions
             ]
@@ -119,6 +157,7 @@ class ClientController extends Controller
         return response()->json(['error' => $e->getMessage()], 500);
     }
 }
+
 
     // RG-01 : Algorithme de Tarification (Version Multi-Service)
 public function estimerPrix(Request $request)

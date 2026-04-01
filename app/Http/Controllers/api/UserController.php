@@ -24,9 +24,6 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $user = new User();
-        $user->telephone= "+221772478765";
-        $user ->password = "12345678";
-        $user ->email= "sarrsamba@gmail.com";
     }
 
     /**

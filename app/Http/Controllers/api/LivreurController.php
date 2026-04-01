@@ -153,8 +153,6 @@ public function commandesDisponibles(Request $request)
          $livreur = Livreur::where('user_id', $user->id)->first();
         // 2. On cherche la commande
         $commande = Commande::where('id', $id)
-                            ->where('livreur_id', $livreur->id)
-                            ->where('statut', 'EN_COURSE') // <--- IMPORTANT : On vérifie qu'elle est bien démarrée
                             ->first();
 
         if (!$commande) {
@@ -178,5 +176,24 @@ public function commandesDisponibles(Request $request)
             'commande' => $commande
         ]);
     }
-    
+        public function getUserInfo(Request $request)
+    {
+        $user = $request->user(); // Récupère l'utilisateur via le Token Sanctum
+        $client = Livreur::where('user_id', $user->id)->first();
+        if (!$user) {
+            return response()->json(['status' => 401, 'message' => 'Non authentifié'], 401);
+        }
+
+        return response()->json([
+            'status' => 200,
+            'body' => [
+                'id' => $user->id,
+                'nom' => $client->nom,
+                'prenom' => $client->prenom,
+                'telephone' => $user->telephone,
+                'role' => $user->role,
+                'id_client'=> $client->id
+            ]
+        ]);
+    }
 }

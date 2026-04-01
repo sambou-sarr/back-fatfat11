@@ -35,7 +35,7 @@ public function up()
             // INFOS FINANCIÈRES & SÉCURITÉ
             $table->integer('prix_total'); // Prix en FCFA
             $table->string('code_otp', 4); // Code de validation à 4 chiffres (ex: 1234)
-            
+             $table->string('tel_destinataire', 4);
             // CYCLE DE VIE DE LA COMMANDE
             // EN_ATTENTE : Créée, visible par les livreurs
             // ACCEPTEE : Un livreur est en route

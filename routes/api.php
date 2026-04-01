@@ -12,14 +12,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/livreur/commandes-disponibles', [LivreurController::class, 'commandesDisponibles']);
     Route::post('/livreur/accepter-commande/{id}', [LivreurController::class, 'accepterCommande']);
     Route::post('/livreur/commandes/{id}/demarrer', [LivreurController::class, 'demarrerCourse']);
-    Route::post('/livreur/commandes/{id}/confirmer', [LivreurController::class, 'confirmerLivraison']);
+    // Vérifiez que l'URL est bien celle-ci dans routes/api.php
+Route::post('/livreur/confirmer-livraison/{id}', [LivreurController::class, 'confirmerLivraison']);
     Route::post('/livreur/documents', [DocumentController::class, 'uploader']);
     Route::get('/livreur/documents', [DocumentController::class, 'mesDocuments']);
     Route::middleware('auth:sanctum')->group(function () {
-    // ... routes client ...
-    
-    // Routes Livreur
+ Route::get('/userl', [LivreurController::class, 'getUserInfo']);
     Route::post('/livreur/disponibilite', [LivreurController::class, 'disponibilite']);
+
 });
 });
 
@@ -34,7 +34,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/client/commandes', [ClientController::class, 'mesCommandes']);
     Route::get('/client/commandes/{id}', [ClientController::class, 'voirCommande']);
     Route::post('/client/commandes/{id}/annuler', [ClientController::class, 'annulerCommande']);
-    Route::post('/client/historique/{id}', [ClientController::class, 'liste_commande']);
+    Route::get('/client/historique/{id}', [ClientController::class, 'liste_commande']);
 
 });
 
