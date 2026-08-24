@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\Commande;
+use App\Models\Tarif;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -162,7 +163,7 @@ class ClientController extends Controller
     // RG-01 : Algorithme de Tarification (Version Multi-Service)
 public function estimerPrix(Request $request)
 {
-    /*// 1. Validation : Accepter soit les km/min direct, soit les coordonnées
+    // 1. Validation : Accepter soit les km/min direct, soit les coordonnées
     $request->validate([
         'type_service_id' => 'required|exists:type_services,id',
         'distance_km' => 'nullable|numeric',
@@ -170,7 +171,7 @@ public function estimerPrix(Request $request)
     ]);
 
     // 2. Récupérer le Tarif
-    $tarif = Tarif::where('type_service_id', $request->type_service_id)
+    $tarif = Tarif::where('id', $request->type_service_id)
                   ->where('actif', true)
                   ->first();
 
@@ -185,12 +186,9 @@ public function estimerPrix(Request $request)
     // 4. LA FORMULE DU MÉMOIRE
     $cout_distance = $distance * $tarif->prix_km;
     $cout_temps = $duree * $tarif->prix_minute;
-    
     $total_final = ($tarif->prix_base + $cout_distance + $cout_temps) * $tarif->multiplicateur;
-
     // 5. Arrondi au 50 FCFA supérieur
     $prix_arrondi = ceil($total_final / 50) * 50;
-
     return response()->json([
         'status' => 200, // Important pour votre code Flutter
         'body' => [
@@ -202,8 +200,8 @@ public function estimerPrix(Request $request)
                 ]
             ]
         ]
-    ]);*/
-       return response()->json([
+    ]);
+     /*  return response()->json([
         'status' => 200, // Important pour votre code Flutter
         'body' => [
             'estimation' => [
@@ -213,7 +211,7 @@ public function estimerPrix(Request $request)
                     'duree' => 60 . ' min',
                 ]
             ]
-        ]]);
+        ]]);*/
 }
 
 

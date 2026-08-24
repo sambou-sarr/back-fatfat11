@@ -1,42 +1,48 @@
-# Image PHP officielle
-FROM php:8.2-fpm
+# ── Stage 1 : build des assets front-end (Vite) ──
+FROM node:20-alpine AS assets
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
 
-# Installer dépendances système
+# ── Stage 2 : image PHP finale ──
+FROM php:8.2-apache
+
+# Installer les dépendances
 RUN apt-get update && apt-get install -y \
-    libpng-dev \
-    libjpeg-dev \
-    libonig-dev \
-    libxml2-dev \
-    zip \
-    unzip \
-    git \
-    curl \
-    libpq-dev \
-    libzip-dev \
-    libicu-dev \
-    # Nettoyage et installation des extensions
-    && docker-php-ext-install pdo pdo_pgsql mbstring exif pcntl bcmath gd zip intl \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+    zip unzip curl git libzip-dev libpq-dev libonig-dev libxml2-dev default-mysql-client \
+    && docker-php-ext-install pdo pdo_pgsql pdo_mysql mysqli zip mbstring bcmath
+
+# Activer mod_rewrite pour Laravel
+RUN a2enmod rewrite
 
 # Installer Composer
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
-# Définir le dossier de travail
-WORKDIR /var/www
+# Copier les fichiers du projet
+COPY . /var/www/html
 
-# Copier le projet
-COPY . .
+# Copier les assets compilés depuis le stage Node
+COPY --from=assets /app/public/build /var/www/html/public/build
 
-# Permissions (Bonne pratique pour Laravel)
-RUN chown -R www-data:www-data /var/www \
-    && chmod -R 775 /var/www/storage /var/www/bootstrap/cache
+WORKDIR /var/www/html
 
-# Installer dépendances Laravel
-RUN composer install --no-interaction --prefer-dist --optimize-autoloader
+# Donner les bons droits
+RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 
-# Exposer le port pour Laravel
-EXPOSE 8080
+# Installer les dépendances PHP (hors dev)
+RUN composer install --no-dev --optimize-autoloader
 
-# Entrypoint pour dev
-CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8080"]
+# Pointer le DocumentRoot vers /public
+RUN sed -i 's|DocumentRoot /var/www/html|DocumentRoot /var/www/html/public|g' /etc/apache2/sites-available/000-default.conf
+
+# Copier le script d'entrée qui gère le port dynamique de Render
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
+# Expose port (indicatif — Render utilisera $PORT dynamiquement au runtime)
+EXPOSE 80
+
+# Démarrage via le script qui adapte le port au démarrage
+CMD ["docker-entrypoint.sh"]
